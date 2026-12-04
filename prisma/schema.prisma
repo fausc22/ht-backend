@@ -1,0 +1,14 @@
+// Intentionally without models.
+// Commercial, identity, company, session, role and permission models
+// stay out of scope until their schemas are approved.
+// The connection URL is configured in prisma.config.ts.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "mysql"
+}

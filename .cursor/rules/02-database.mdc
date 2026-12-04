@@ -1,0 +1,5 @@
+---
+description: backend - database - consultar para tareas de esta área
+alwaysApply: true
+---
+MySQL 8.4 LTS InnoDB, Prisma Migrate, SQL parametrizado si necesario. No esquema comercial definitivo antes de ingeniería inversa. Contexto empresa explícito y autorizado en cada consulta, mutación, relación, reporte, archivo y job; claves únicas/FK compuestas donde aplique. Prisma no ofrece aislamiento automático ni MySQL RLS equivalente. Identidad global de terceros/productos con configuración por empresa; depósitos físicos compartidos no implican propiedad compartida. BIGINT interno y UUIDv7 público si procede; serializar BIGINT y DECIMAL como strings. Prisma.Decimal, no floats monetarios. Precisión y redondeo fiscal pendientes. UTC para instantes y DATE para fecha comercial. Transacciones cortas, locks optimistas/pesimistas según invariantes, deadlock retry acotado, idempotencia con scope y hash de payload. Reversión de movimientos definitivos, no edición destructiva. Índices por empresa, evitar N+1, paginación servidor. Migraciones versionadas expand-contract; no tocar producción manualmente. Datos de test separados y sintéticos; guardas antes de reset.

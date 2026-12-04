@@ -1,0 +1,5 @@
+---
+description: backend - api - consultar para tareas de esta área
+alwaysApply: true
+---
+REST /api/v1 bajo mismo origen mediante Caddy. Zod -> OpenAPI -> Scalar -> openapi-typescript -> openapi-fetch frontend. Backend autoridad del contrato. Respuestas data/meta cuando corresponda; errores RFC 9457 con code y requestId sin stack ni secretos. Validar parámetros, filtros, sort allowlist, paginación y límites. Acciones de dominio explícitas (confirmar/anular), no PATCH arbitrario. Idempotencia por empresa, operación, principal y payload. Adaptadores externos separados; ARCA por CUIT y ambiente, reconciliar resultado incierto antes de reintentar; no emitir comprobantes ni enviar mails reales en pruebas. Contrato versionado y chequeo de cambios incompatibles. Scalar protegido en producción. No implementar integraciones sin requisitos aprobados.

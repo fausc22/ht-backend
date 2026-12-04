@@ -1,0 +1,5 @@
+---
+description: backend - architecture - consultar para tareas de esta área
+alwaysApply: true
+---
+Monolito modular Express + TypeScript. src/{config,core,infrastructure,shared,modules,workers}, app.ts sin listen para pruebas, server.ts arranque y cierre controlado. Módulos por dominio con routes/controller/service/repository/schemas/types/events según necesidad; no generar capas vacías. Controladores delgados; servicios reglas y transacciones; repositorios persistencia. No acceder a repositorios de otro módulo: usar servicios públicos o eventos. Compartir transacción Prisma cuando la consistencia lo requiera. No llamar servicios externos dentro de transacciones. Validar variables con Zod; Pino con correlation ID y redacción; health live/ready y deep protegido. No construir framework CRUD universal. dependency-cruiser para límites cuando haya módulos.

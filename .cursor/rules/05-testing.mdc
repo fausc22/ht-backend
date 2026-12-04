@@ -1,0 +1,5 @@
+---
+description: backend - testing - consultar para tareas de esta área
+alwaysApply: true
+---
+Vitest + Supertest; integración con MySQL real dedicado y datos sintéticos, no SQLite como sustituto de semántica MySQL. Probar autorización, cruces entre empresas, concurrencia, rollback, idempotencia, precisión, estados y errores. fast-check para invariantes críticas cuando corresponda. Tests de contrato y compatibilidad; mocks solo fronteras externas. V8 coverage orientada a riesgo, no porcentajes inventados. CI lint/typecheck/test/build/contrato. No desactivar reglas ni tests para pasar CI. Prohibir reset de bases no identificadas como test. Gitleaks, Dependabot, Semgrep Community y ZAP en etapas apropiadas.

@@ -1,0 +1,7 @@
+dist
+coverage
+node_modules
+src/generated
+package-lock.json
+docs/architecture
+openapi/openapi.json

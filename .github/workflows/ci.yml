@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Git hooks are a local convenience; CI runs every check explicitly.
+  HUSKY: '0'
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Placeholder only. `prisma validate` and `prisma generate` need a URL to
+      # parse but never connect to a database.
+      DATABASE_URL: mysql://ci_placeholder:not-a-real-secret@127.0.0.1:3306/ci_not_created
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Check architecture boundaries
+        run: npm run architecture
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - name: Validate Prisma schema
+        run: npm run prisma:validate
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Generate OpenAPI contract
+        run: npm run openapi:generate
+
+      - name: Check OpenAPI contract is committed
+        run: |
+          if [ -n "$(git status --porcelain -- openapi)" ]; then
+            echo "openapi/openapi.json is out of date. Run 'npm run openapi:generate' and commit the result."
+            git status --porcelain -- openapi
+            git diff -- openapi
+            exit 1
+          fi
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Fails on any advisory except the documented effect GHSA-7589-6fvf-x4pw
+      # (docs/dependencies.md). The accepted advisory is still printed.
+      - name: Audit dependencies
+        run: npm run audit:check

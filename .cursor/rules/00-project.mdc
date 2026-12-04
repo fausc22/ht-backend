@@ -1,0 +1,5 @@
+---
+description: Contexto obligatorio y límites del ERP HT Mahonega
+alwaysApply: true
+---
+Leer AGENTS.md y docs/standards.md. Respetar docs/architecture y docs/dependencies.md. Fase 0 únicamente; no inventar requisitos ni instalar dependencias sin aprobación. Dos repositorios independientes. No servicios pagos salvo VPS autorizado, no Docker ni Redis. No commits, pushes, despliegues ni cambios destructivos automáticos. Antes de cambios relevantes presentar plan; después reportar pruebas, riesgos y pendientes. No secretos ni datos reales.

@@ -1,0 +1,5 @@
+---
+description: backend - security - consultar para tareas de esta área
+alwaysApply: true
+---
+Sesiones opacas persistentes MySQL, token aleatorio almacenado como hash, cookie HttpOnly Secure SameSite host-only; no JWT ni localStorage. CSRF y validación de Origin incluso mismo origen. Argon2id, rate limit, reset de un uso, revocación y rotación al cambiar privilegios. Sin registro público. TOTP obligatorio para administradores antes de producción. Usuario global, membresía y roles por empresa; permisos de catálogo técnico, asignaciones reales pendientes. Validar autorización en backend, denegar por defecto, no confiar en empresaId enviado. Contexto por solicitud evita carreras entre pestañas. Auditoría append-only a nivel aplicación, actor/empresa/acción/registro/requestId/fecha y before-after selectivo, éxito crítico en misma transacción; denegaciones aparte. Nunca guardar contraseñas, tokens o secretos en auditoría. Reautenticación y justificación para acciones críticas según política validada. OWASP ASVS/Top10 como referencia.
