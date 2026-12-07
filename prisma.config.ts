@@ -8,5 +8,7 @@ export default defineConfig({
   },
   datasource: {
     url: env('DATABASE_URL'),
+    // Optional: pre-created shadow database so migrate does not need CREATE DATABASE.
+    ...(process.env.SHADOW_DATABASE_URL ? { shadowDatabaseUrl: env('SHADOW_DATABASE_URL') } : {}),
   },
 });

@@ -19,8 +19,8 @@ Licencias directas: MIT, Apache-2.0 o BSD-2-Clause, salvo la transitiva indicada
 | Paquete                        | Versión | Motivo                                                                                                    |
 | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
 | express                        | 5.3.0   | Transporte HTTP. El paquete no publica tipos.                                                             |
-| @prisma/client                 | 7.10.1  | Cliente generado. Todavía no se instancia.                                                                |
-| @prisma/adapter-mariadb        | 7.10.1  | Adaptador de Prisma 7 para MySQL. Todavía no se instancia.                                                |
+| @prisma/client                 | 7.10.1  | Cliente generado. Lo instancia `createDatabase` en runtime (fase 0.7.1).                                  |
+| @prisma/adapter-mariadb        | 7.10.1  | Adaptador de Prisma 7 para MySQL (`mariadb@3.5.4`). Un pool por proceso.                                  |
 | dotenv                         | 18.0.10 | Carga `.env` para el proceso y para `prisma.config.ts`.                                                   |
 | zod                            | 4.6.7   | Validación de entorno y de peticiones; fuente del contrato OpenAPI.                                       |
 | pino                           | 10.4.0  | Logger.                                                                                                   |
@@ -58,7 +58,7 @@ Licencias directas: MIT, Apache-2.0 o BSD-2-Clause, salvo la transitiva indicada
 | @commitlint/cli                 | 21.3.0  | Valida mensajes de commit (MIT, Node `>=22.12`).                                                                                   |
 | @commitlint/config-conventional | 21.3.0  | Reglas Conventional Commits.                                                                                                       |
 
-Prisma CLI, cliente y adaptador quedan en 7.10.1. La CLI acepta Node `^20.19 \|\| ^22.12 \|\| >=24.0`. `prisma validate` y `prisma generate` funcionan con el schema vacío y la URL ficticia. El cliente se genera en `src/generated/prisma`.
+Prisma CLI, cliente y adaptador quedan en 7.10.1. La CLI acepta Node `^20.19 \|\| ^22.12 \|\| >=24.0`. `prisma validate` y `prisma generate` funcionan con el schema vacío. El cliente se genera en `src/generated/prisma` y la API lo usa vía `@prisma/adapter-mariadb` (sin `mysql2`). El aviso de `effect` del CLI no cambió en esta fase.
 
 ## Vulnerabilidad GHSA-7589-6fvf-x4pw
 

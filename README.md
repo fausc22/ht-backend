@@ -1,6 +1,6 @@
 # ERP HT Semillas / Mahonega — backend
 
-Repositorio privado e independiente. Estado: fundaciones transversales de la API (fase 0.2). Hay un servidor Express con errores RFC 9457, `X-Request-ID`, validación, contrato OpenAPI, rate limiting, health de liveness y Prisma preparado sin modelos ni migraciones. No hay módulos comerciales.
+Repositorio privado e independiente. Estado: fundaciones transversales de la API (fase 0.2) e infraestructura de persistencia (fase 0.7.1). Hay un servidor Express con errores RFC 9457, `X-Request-ID`, validación, contrato OpenAPI, rate limiting, health de liveness y readiness, y un cliente Prisma por proceso sobre MySQL 8.4 (sin modelos de negocio ni migraciones todavía). No hay módulos comerciales.
 
 ## Empezar
 
@@ -14,6 +14,7 @@ Repositorio privado e independiente. Estado: fundaciones transversales de la API
 
 - [Arquitectura aprobada](docs/architecture/README.md)
 - [Normas de desarrollo](docs/standards.md)
+- [Persistencia local](docs/persistence.md)
 - [Decisiones y pendientes](docs/decisions/README.md)
 - [Reglas Cursor](.cursor/rules/)
 
@@ -23,8 +24,9 @@ No incluir credenciales ni datos reales. No contratar VPS todavía. La rama prin
 
 - Node.js `24.11.0` y npm `11.6.1`, como indica `.nvmrc`.
 - macOS ARM64 o Ubuntu Linux. Las dependencias se eligieron con engines compatibles con ambos.
-- MySQL 8.4 LTS es el motor aprobado. No hace falta tenerlo en marcha para el liveness, las pruebas, `prisma validate` ni `prisma generate`.
-- El cliente MySQL detectado en esta máquina es 8.0.44 (Homebrew). No se actualizó y no se usó.
+- MySQL **8.4 LTS** del ERP en el puerto **3307** (`scripts/mysql-erp.sh start|stop|status`). Detalle: [docs/persistence.md](docs/persistence.md).
+- El MySQL 8.0.44 de Homebrew en el puerto **3306** pertenece a otros proyectos: no se usa ni se modifica.
+- Sin MySQL 8.4 local: `npm test`, `prisma validate`/`generate`, lint y build siguen funcionando; `npm run test:db` y el readiness real requieren la base.
 
 ## Versiones fijadas
 
@@ -45,21 +47,21 @@ npm ci
 
 Copiar `.env.example` a `.env`.
 
-| Variable               | La API la exige | Default       | Uso                                                     |
-| ---------------------- | --------------- | ------------- | ------------------------------------------------------- |
-| `NODE_ENV`             | no              | `development` | `development`, `test` o `production`                    |
-| `PORT`                 | no              | `3001`        | Puerto HTTP                                             |
-| `HOST`                 | no              | `127.0.0.1`   | Interfaz de escucha                                     |
-| `LOG_LEVEL`            | no              | `info`        | Nivel de Pino                                           |
-| `RATE_LIMIT_WINDOW_MS` | no              | `60000`       | Ventana del límite de peticiones (1 000 a 3 600 000 ms) |
-| `RATE_LIMIT_MAX`       | no              | `300`         | Peticiones por ventana y por dirección (1 a 100 000)    |
-| `DATABASE_URL`         | no              | —             | Solo la usa el CLI de Prisma. La API no la lee.         |
+| Variable               | La API la exige      | Default       | Uso                                                           |
+| ---------------------- | -------------------- | ------------- | ------------------------------------------------------------- |
+| `NODE_ENV`             | no                   | `development` | `development`, `test` o `production`                          |
+| `PORT`                 | no                   | `3001`        | Puerto HTTP                                                   |
+| `HOST`                 | no                   | `127.0.0.1`   | Interfaz de escucha                                           |
+| `LOG_LEVEL`            | no                   | `info`        | Nivel de Pino                                                 |
+| `RATE_LIMIT_WINDOW_MS` | no                   | `60000`       | Ventana del límite de peticiones (1 000 a 3 600 000 ms)       |
+| `RATE_LIMIT_MAX`       | no                   | `300`         | Peticiones por ventana y por dirección (1 a 100 000)          |
+| `DATABASE_URL`         | **sí**               | —             | MySQL de la API y del CLI (`erp_ht_dev` en 3307). No loguear. |
+| `TEST_DATABASE_URL`    | no (sí en `test:db`) | —             | Solo `npm run test:db`; debe ser exactamente `erp_ht_test`.   |
+| `SHADOW_DATABASE_URL`  | no                   | —             | Solo Prisma CLI (shadow de migrate).                          |
 
-URL de ejemplo, ficticia:
+Ejemplo ficticio (puerto 3307):
 
-`mysql://erp_ht_placeholder:not-a-real-secret@127.0.0.1:3306/erp_ht_not_created`
-
-Esa base no existe y no debe crearse en esta etapa.
+`mysql://erp_ht_local:not-a-real-secret@127.0.0.1:3307/erp_ht_dev`
 
 ## Desarrollo
 
@@ -74,7 +76,9 @@ npm run build
 npm start
 ```
 
-Liveness: `GET http://127.0.0.1:3001/api/v1/health/live` responde `200` con `{"status":"ok"}`. No consulta MySQL, no pasa por el límite de peticiones y no usa el sobre `data`. Readiness todavía no existe.
+Liveness: `GET http://127.0.0.1:3001/api/v1/health/live` → `200` `{"status":"ok"}` sin consultar MySQL.
+
+Readiness: `GET http://127.0.0.1:3001/api/v1/health/ready` → `200` si MySQL responde a un `SELECT 1`; `503` Problem Details si no. No escribe, no lee tablas comerciales y no revela host ni credenciales.
 
 ## Contrato HTTP
 
@@ -108,11 +112,12 @@ npm run typecheck
 npm run test
 npm run test:watch
 npm run test:coverage
+npm run test:db
 npm run architecture
 npm run audit:check
 ```
 
-Las pruebas usan Vitest y Supertest contra la aplicación en memoria. No requieren base de datos ni servicios externos. Las pruebas de comportamiento HTTP usan aplicaciones sonda (`tests/helpers/probe-app.ts`) que montan el pipeline real con rutas solo de prueba.
+Las pruebas unitarias (`npm test`) usan Vitest y Supertest en memoria y **no** abren MySQL (`tests/db/` está excluido). `npm run test:db` exige `TEST_DATABASE_URL` hacia `erp_ht_test` y falla si falta. Las pruebas HTTP de comportamiento usan aplicaciones sonda (`tests/helpers/probe-app.ts`).
 
 `npm run architecture` valida los límites entre módulos con dependency-cruiser. `npm run audit:check` ejecuta `npm audit` y falla ante cualquier aviso salvo el documentado en [docs/dependencies.md](docs/dependencies.md) (`effect`, GHSA-7589-6fvf-x4pw), que se sigue mostrando.
 
@@ -120,47 +125,41 @@ Las pruebas usan Vitest y Supertest contra la aplicación en memoria. No requier
 
 `npm ci` instala Husky (script `prepare`). `pre-commit` ejecuta lint-staged (ESLint y Prettier sobre los archivos en stage) y `commit-msg` valida Conventional Commits con commitlint. Para omitirlos en un entorno automatizado: `HUSKY=0`.
 
-El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en push y pull request a `master` con permisos de solo lectura: formato, lint, typecheck, arquitectura, pruebas, build, `prisma validate`/`generate`, regeneración de OpenAPI con comprobación de diferencias y, en un job separado, la auditoría de dependencias. Todavía no se ejecutó en GitHub: no hay commit ni push.
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en push y pull request a `master` con permisos de solo lectura: el job `verify` (formato, lint, typecheck, arquitectura, pruebas sin MySQL, build, Prisma, OpenAPI), el job `persistence` (MySQL 8.4 efímero + `test:db`) y el job `audit`. Todavía no se ejecutó en GitHub: no hay commit ni push.
 
 ## Prisma y MySQL
 
-El schema no tiene modelos. El generador `prisma-client` escribe en `src/generated/prisma`, carpeta ignorada por Git. `prisma.config.ts` lee `DATABASE_URL`. El servidor no instancia `PrismaClient` ni abre el adaptador.
+Guía operativa: [docs/persistence.md](docs/persistence.md). Decisión: [ADR-006](docs/decisions/ADR-006-persistencia-local.md).
+
+El schema **sigue sin modelos** (Core en 0.7.2). El generador escribe en `src/generated/prisma` (gitignored). `server.ts` crea un `PrismaClient` con `@prisma/adapter-mariadb` y lo cierra en el graceful shutdown.
 
 ```bash
 npm run prisma:validate
 npm run prisma:generate
 ```
 
-Para conectar más adelante:
-
-1. Disponer de MySQL 8.4 LTS local, separado de datos reales.
-2. Crear una base vacía solo cuando esa tarea esté autorizada.
-3. Reemplazar `DATABASE_URL` en el `.env` local. No commitear `.env`.
-4. Definir modelos aprobados, volver a generar el cliente e instanciar `PrismaClient` con `@prisma/adapter-mariadb`.
-5. Agregar el endpoint de readiness cuando esa conexión exista.
-
-No ejecutar `prisma migrate` mientras el schema no tenga modelos aprobados.
+No ejecutar `prisma migrate` mientras no haya modelos aprobados. No usar `db push` como historial productivo. No apuntar `DATABASE_URL` al MySQL 8.0 del puerto 3306.
 
 ## Estructura inicial
 
 ```text
 src/
-  config/        env.ts, logger.ts
-  core/
-    errors/      HttpError, Problem Details
-    http/        request id, validación, respuestas, paginación, seguridad, pipeline, health
-    openapi/     documento OpenAPI y router de Scalar
-  scripts/       generate-openapi.ts
-  app.ts         Express, sin listen
-  server.ts      arranque y cierre
-  generated/     cliente Prisma generado, ignorado, todavía sin importar
-openapi/         openapi.json versionado
-scripts/         check-audit.mjs
+  config/               env.ts, logger.ts
+  core/                 errors, http (health live/ready), openapi
+  infrastructure/
+    database/           url, client, guard, errors
+  scripts/              generate-openapi.ts
+  app.ts                Express, sin listen
+  server.ts             arranque, probe inicial y cierre del pool
+  generated/            cliente Prisma generado (gitignored)
+openapi/                openapi.json versionado
+scripts/                check-audit.mjs
 prisma/
-  schema.prisma  sin modelos
+  schema.prisma         sin modelos
+docs/persistence.md
 prisma.config.ts
-dependency-cruiser.config.js
 tests/
+  db/                   solo `npm run test:db`
 ```
 
-`infrastructure`, `shared`, `modules` y `workers` se crean cuando tengan código. La estructura de dominios aprobada está en ARQ-02.
+`shared`, `modules` y `workers` se crean cuando tengan código. La estructura de dominios aprobada está en ARQ-02.

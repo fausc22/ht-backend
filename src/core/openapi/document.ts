@@ -2,17 +2,17 @@ import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-ope
 import { z } from 'zod';
 import { PROBLEM_CODES, PROBLEM_DEFINITIONS, type ProblemCode } from '../errors/http-error.js';
 import { PROBLEM_CONTENT_TYPE, fieldErrorSchema, problemDetailsSchema } from '../errors/problem.js';
-import { healthLiveResponseSchema } from '../http/health.js';
+import { healthLiveResponseSchema, healthReadyResponseSchema } from '../http/health.js';
 import { pageMetaSchema, paginationQuerySchema } from '../http/pagination.js';
 import { REQUEST_ID_HEADER } from '../http/request-id.js';
-import { API_BASE_PATH, HEALTH_LIVE_PATH } from '../http/routes.js';
+import { API_BASE_PATH, HEALTH_LIVE_PATH, HEALTH_READY_PATH } from '../http/routes.js';
 
 /**
  * Semantic version of the published contract (`openapi/openapi.json`).
  * Additive changes raise the minor version. A breaking change is not allowed
  * inside `/api/v1`: it requires a new `/api/v2` surface.
  */
-export const API_CONTRACT_VERSION = '0.1.0';
+export const API_CONTRACT_VERSION = '0.2.0';
 
 const REQUEST_ID_HEADER_REF = { $ref: '#/components/headers/XRequestId' };
 
@@ -36,6 +36,7 @@ const COMPONENT_SCHEMAS = [
   problemDetailsSchema,
   pageMetaSchema,
   healthLiveResponseSchema,
+  healthReadyResponseSchema,
 ];
 
 /** Query parameter component derived from the same Zod field the validator uses. */
@@ -100,6 +101,25 @@ function buildRegistry(): OpenAPIRegistry {
         headers: { [REQUEST_ID_HEADER]: REQUEST_ID_HEADER_REF },
         content: { 'application/json': { schema: healthLiveResponseSchema } },
       },
+      500: { $ref: `#/components/responses/${PROBLEM_RESPONSE_NAMES.internal_error}` },
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: HEALTH_READY_PATH,
+    operationId: 'getHealthReady',
+    tags: ['Health'],
+    summary: 'Readiness probe',
+    description:
+      'Reports that the process can reach MySQL with a cheap `SELECT 1`. It never writes, never queries commercial tables and never returns connection details. This technical endpoint is not wrapped in `data`.',
+    responses: {
+      200: {
+        description: 'The process is ready to handle persistence-backed work.',
+        headers: { [REQUEST_ID_HEADER]: REQUEST_ID_HEADER_REF },
+        content: { 'application/json': { schema: healthReadyResponseSchema } },
+      },
+      503: { $ref: `#/components/responses/${PROBLEM_RESPONSE_NAMES.service_unavailable}` },
       500: { $ref: `#/components/responses/${PROBLEM_RESPONSE_NAMES.internal_error}` },
     },
   });

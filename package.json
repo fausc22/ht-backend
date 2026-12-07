@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:db": "vitest run --config vitest.db.config.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "openapi:generate": "tsx src/scripts/generate-openapi.ts",

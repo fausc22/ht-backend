@@ -36,6 +36,15 @@ Detalle y justificación en [ADR-001](decisions/ADR-001-contrato-http.md). Regla
 
 `npm run architecture` (dependency-cruiser) falla ante ciclos, imports de `modules` desde `config`, `core`, `shared` o `infrastructure`, acceso a internos de otro módulo (solo se permite su `index.ts`), imports de `app.ts` y `server.ts`, de `tests` y de dependencias de desarrollo desde `src/`. Las reglas viven en `dependency-cruiser.config.js`.
 
+## Persistencia
+
+- MySQL 8.4 del ERP en `127.0.0.1:3307`. No usar el MySQL 8.0 compartido del puerto 3306.
+- Un `createDatabase` por proceso en `src/infrastructure/database/`, inyectado desde `server.ts`. Sin singleton de módulo.
+- `DATABASE_URL` es obligatoria para la API. `TEST_DATABASE_URL` solo para `npm run test:db` y debe apuntar a `erp_ht_test`, distinto de `DATABASE_URL` (guarda explícita; no basta `NODE_ENV=test`).
+- `/health/live` no toca MySQL. `/health/ready` hace `SELECT 1` y responde 503 sin filtrar host, puerto ni credenciales.
+- No ejecutar `migrate reset` ni operaciones destructivas fuera de `erp_ht_test` autorizado. Sin modelos, no hay migraciones todavía.
+- Guía: [persistence.md](persistence.md). Decisión: [ADR-006](decisions/ADR-006-persistencia-local.md).
+
 ## Commits y hooks
 
 Commits en formato Conventional Commits (`feat(core): ...`). Los hooks de Husky se instalan con `npm ci` (script `prepare`). `pre-commit` corre lint-staged y `commit-msg` corre commitlint. No omitirlos con `--no-verify` salvo aprobación expresa. CI corre todas las comprobaciones completas igualmente.

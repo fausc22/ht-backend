@@ -21,5 +21,5 @@
     "noEmitOnError": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["dist", "node_modules", "src/generated", "tests"]
+  "exclude": ["dist", "node_modules", "tests"]
 }

@@ -1,0 +1,26 @@
+# MySQL 8.4 LTS — instancia local del ERP HT Semillas / Mahonega.
+# No editar /opt/homebrew/etc/my.cnf ni el datadir del MySQL 8.0 (puerto 3306).
+# Arranque: scripts/mysql-erp.sh start
+
+[mysqld]
+port=3307
+bind-address=127.0.0.1
+mysqlx=0
+
+basedir=/opt/homebrew/opt/mysql@8.4
+datadir=/opt/homebrew/var/erp-ht-mysql/data
+socket=/opt/homebrew/var/erp-ht-mysql/mysql.sock
+pid-file=/opt/homebrew/var/erp-ht-mysql/mysqld.pid
+log-error=/opt/homebrew/var/erp-ht-mysql/mysqld.err
+
+character-set-server=utf8mb4
+collation-server=utf8mb4_0900_ai_ci
+default-time-zone=+00:00
+
+[client]
+port=3307
+socket=/opt/homebrew/var/erp-ht-mysql/mysql.sock
+default-character-set=utf8mb4
+
+[mysql]
+default-character-set=utf8mb4

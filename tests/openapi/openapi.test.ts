@@ -30,16 +30,25 @@ describe('OpenAPI document', () => {
     expect(document.info.title).toContain('ERP HT');
   });
 
-  it('describes the health endpoint without the data envelope', () => {
-    const operation = document.paths?.['/api/v1/health/live']?.get;
+  it('describes the health endpoints without the data envelope', () => {
+    const live = document.paths?.['/api/v1/health/live']?.get;
+    const ready = document.paths?.['/api/v1/health/ready']?.get;
 
-    expect(operation?.operationId).toBe('getHealthLive');
-    expect(operation?.responses?.['200']).toMatchObject({
+    expect(live?.operationId).toBe('getHealthLive');
+    expect(live?.responses?.['200']).toMatchObject({
       content: { 'application/json': { schema: { $ref: '#/components/schemas/HealthLive' } } },
     });
     expect(document.components?.schemas?.HealthLive).toMatchObject({
       type: 'object',
       required: ['status'],
+    });
+
+    expect(ready?.operationId).toBe('getHealthReady');
+    expect(ready?.responses?.['200']).toMatchObject({
+      content: { 'application/json': { schema: { $ref: '#/components/schemas/HealthReady' } } },
+    });
+    expect(ready?.responses?.['503']).toMatchObject({
+      $ref: '#/components/responses/ServiceUnavailable',
     });
   });
 
@@ -49,6 +58,7 @@ describe('OpenAPI document', () => {
     expect(Object.keys(schemas).sort()).toEqual([
       'FieldError',
       'HealthLive',
+      'HealthReady',
       'PageMeta',
       'ProblemDetails',
     ]);

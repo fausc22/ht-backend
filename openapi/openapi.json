@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ERP HT Semillas / Mahonega API",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "REST API served under `/api/v1`.\n\nErrors use RFC 9457 Problem Details (`application/problem+json`) with the `code`, `requestId` and `errors` extensions.\n\nSuccessful JSON resources and collections use `{ \"data\": ..., \"meta\": ... }`.\n\nBIGINT and DECIMAL values are serialized as JSON strings."
   },
   "servers": [
@@ -314,6 +314,20 @@
         "required": [
           "status"
         ]
+      },
+      "HealthReady": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
       }
     }
   },
@@ -344,6 +358,39 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "getHealthReady",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness probe",
+        "description": "Reports that the process can reach MySQL with a cheap `SELECT 1`. It never writes, never queries commercial tables and never returns connection details. This technical endpoint is not wrapped in `data`.",
+        "responses": {
+          "200": {
+            "description": "The process is ready to handle persistence-backed work.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReady"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         }
       }
