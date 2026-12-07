@@ -62,5 +62,5 @@ Sin modelos en el schema, no se ejecuta `migrate dev` ni se versiona una migraci
 ## Consecuencias
 
 - Instalación y ciclo de vida: `brew install mysql@8.4` + `scripts/mysql-erp.sh` (`init` / `start` / `stop` / `status`). No `brew services` ni `brew link --force`.
-- El contrato OpenAPI pasa a 0.2.0 con `/health/ready`; el frontend sincroniza en un paso posterior.
+- El contrato OpenAPI pasa a 0.2.0 con `/health/ready`; el frontend ya lo sincronizó (`api:sync` / provenance con el commit del backend). La UI sigue usando liveness; la integración real comprueba también readiness.
 - Sin modelos, `test:db` comprueba conectividad, `SELECT DATABASE()` = `erp_ht_test` y `VERSION()` 8.4.

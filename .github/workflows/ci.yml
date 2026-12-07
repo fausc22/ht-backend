@@ -119,7 +119,10 @@ jobs:
       - name: Generate Prisma client
         run: npm run prisma:generate
 
-      - name: Run database connectivity tests
+      - name: Apply migrations to the ephemeral test database
+        run: DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
+
+      - name: Run database connectivity and integrity tests
         run: npm run test:db
 
   audit:

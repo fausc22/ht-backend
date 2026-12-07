@@ -1,6 +1,6 @@
 # ERP HT Semillas / Mahonega — backend
 
-Repositorio privado e independiente. Estado: fundaciones transversales de la API (fase 0.2) e infraestructura de persistencia (fase 0.7.1). Hay un servidor Express con errores RFC 9457, `X-Request-ID`, validación, contrato OpenAPI, rate limiting, health de liveness y readiness, y un cliente Prisma por proceso sobre MySQL 8.4 (sin modelos de negocio ni migraciones todavía). No hay módulos comerciales.
+Repositorio privado e independiente. Estado: fundaciones de la API (fase 0.2), persistencia (fase 0.7.1) y modelo Core de identidad/RBAC (fase 0.7.2). Hay un servidor Express con errores RFC 9457, `X-Request-ID`, validación, contrato OpenAPI, rate limiting, health live/ready, y Prisma sobre MySQL 8.4 con la primera migración de empresas, usuarios, membresías y roles. Sin autenticación ni módulos comerciales.
 
 ## Empezar
 
@@ -129,16 +129,16 @@ El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en push
 
 ## Prisma y MySQL
 
-Guía operativa: [docs/persistence.md](docs/persistence.md). Decisión: [ADR-006](docs/decisions/ADR-006-persistencia-local.md).
+Guía operativa: [docs/persistence.md](docs/persistence.md). Modelo Core: [docs/core-model.md](docs/core-model.md). Decisiones: [ADR-006](docs/decisions/ADR-006-persistencia-local.md), [ADR-007](docs/decisions/ADR-007-core-identidad-rbac.md).
 
-El schema **sigue sin modelos** (Core en 0.7.2). El generador escribe en `src/generated/prisma` (gitignored). `server.ts` crea un `PrismaClient` con `@prisma/adapter-mariadb` y lo cierra en el graceful shutdown.
+El schema incluye el Core de identidad (sin entidades comerciales). El generador escribe en `src/generated/prisma` (gitignored). `server.ts` crea un `PrismaClient` con `@prisma/adapter-mariadb` y lo cierra en el graceful shutdown.
 
 ```bash
 npm run prisma:validate
 npm run prisma:generate
 ```
 
-No ejecutar `prisma migrate` mientras no haya modelos aprobados. No usar `db push` como historial productivo. No apuntar `DATABASE_URL` al MySQL 8.0 del puerto 3306.
+Usar Prisma Migrate versionado (`migrate dev` / `migrate deploy`). No usar `db push` como historial productivo. No apuntar `DATABASE_URL` al MySQL 8.0 del puerto 3306.
 
 ## Estructura inicial
 
@@ -155,7 +155,7 @@ src/
 openapi/                openapi.json versionado
 scripts/                check-audit.mjs
 prisma/
-  schema.prisma         sin modelos
+  schema.prisma         Core identidad/RBAC (fase 0.7.2)
 docs/persistence.md
 prisma.config.ts
 tests/

@@ -1,7 +1,6 @@
-// Intentionally without models.
-// Commercial, identity, company, session, role and permission models
-// stay out of scope until their schemas are approved.
-// The connection URL is configured in prisma.config.ts.
+// Core identity and multi-tenant RBAC (phase 0.7.2).
+// Domain models in Spanish; Prisma fields in English camelCase; MySQL columns in Spanish snake_case.
+// Connection URL: prisma.config.ts.
 
 generator client {
   provider     = "prisma-client"
@@ -11,4 +10,132 @@ generator client {
 
 datasource db {
   provider = "mysql"
+}
+
+/// Organization that uses the ERP. No fiscal configuration yet.
+model Empresa {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  publicId    String   @unique @map("id_publico") @db.Char(36)
+  code        String   @unique @map("codigo") @db.VarChar(32)
+  name        String   @map("nombre") @db.VarChar(160)
+  legalName   String?  @map("razon_social") @db.VarChar(200)
+  taxId       String?  @unique @map("cuit") @db.VarChar(11)
+  active      Boolean  @default(true) @map("activo")
+  createdAt   DateTime @default(now()) @map("creado_en") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("actualizado_en") @db.DateTime(3)
+
+  memberships Membresia[]
+  roles       Rol[]
+
+  @@map("empresas")
+}
+
+/// Global identity, independent of any company.
+model Usuario {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  publicId               String    @unique @map("id_publico") @db.Char(36)
+  email                  String    @unique @db.VarChar(254)
+  firstName              String    @map("nombre") @db.VarChar(80)
+  lastName               String    @map("apellido") @db.VarChar(80)
+  passwordHash           String?   @map("hash_contrasena") @db.VarChar(255)
+  credentialsUpdatedAt   DateTime? @map("credenciales_actualizadas_en") @db.DateTime(3)
+  active                 Boolean   @default(true) @map("activo")
+  createdAt              DateTime  @default(now()) @map("creado_en") @db.DateTime(3)
+  updatedAt              DateTime  @updatedAt @map("actualizado_en") @db.DateTime(3)
+
+  memberships          Membresia[]
+  technicalAdmin       AdministradorTecnico?
+
+  @@map("usuarios")
+}
+
+/// Link between a global user and one company. Soft-disable without touching the user.
+model Membresia {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  publicId  String   @unique @map("id_publico") @db.Char(36)
+  userId    BigInt   @map("usuario_id") @db.UnsignedBigInt
+  companyId BigInt   @map("empresa_id") @db.UnsignedBigInt
+  active    Boolean  @default(true) @map("activo")
+  createdAt DateTime @default(now()) @map("creado_en") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("actualizado_en") @db.DateTime(3)
+
+  user  Usuario @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  company Empresa @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles MembresiaRol[]
+
+  @@unique([userId, companyId], map: "membresias_usuario_empresa_uq")
+  /// Composite unique required by MembresiaRol FK (membership + company).
+  @@unique([id, companyId], map: "membresias_id_empresa_uq")
+  @@index([userId, active], map: "membresias_usuario_activo_idx")
+  @@index([companyId, active], map: "membresias_empresa_activo_idx")
+  @@map("membresias")
+}
+
+/// Company-scoped role. Not hierarchical.
+model Rol {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  publicId  String   @unique @map("id_publico") @db.Char(36)
+  companyId BigInt   @map("empresa_id") @db.UnsignedBigInt
+  code      String   @map("codigo") @db.VarChar(64)
+  name      String   @map("nombre") @db.VarChar(120)
+  active    Boolean  @default(true) @map("activo")
+  createdAt DateTime @default(now()) @map("creado_en") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("actualizado_en") @db.DateTime(3)
+
+  company     Empresa        @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memberships MembresiaRol[]
+  permissions RolPermiso[]
+
+  @@unique([companyId, code], map: "roles_empresa_codigo_uq")
+  /// Composite unique required by MembresiaRol FK (role + company).
+  @@unique([id, companyId], map: "roles_id_empresa_uq")
+  @@index([companyId, active], map: "roles_empresa_activo_idx")
+  @@map("roles")
+}
+
+/// Global permission catalog. Application code owns `code`; table starts empty.
+model Permiso {
+  id          BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  code        String @unique @map("codigo") @db.VarChar(80)
+  description String @map("descripcion") @db.VarChar(200)
+
+  roles RolPermiso[]
+
+  @@map("permisos")
+}
+
+/// Assigns a company role to a membership. Composite FKs block cross-company roles.
+model MembresiaRol {
+  membershipId BigInt @map("membresia_id") @db.UnsignedBigInt
+  roleId       BigInt @map("rol_id") @db.UnsignedBigInt
+  companyId    BigInt @map("empresa_id") @db.UnsignedBigInt
+
+  membership Membresia @relation(fields: [membershipId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Restrict)
+  role       Rol       @relation(fields: [roleId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([membershipId, roleId])
+  @@index([companyId, membershipId], map: "membresia_roles_empresa_membresia_idx")
+  @@map("membresia_roles")
+}
+
+/// Links a role to a global permission.
+model RolPermiso {
+  roleId       BigInt @map("rol_id") @db.UnsignedBigInt
+  permissionId BigInt @map("permiso_id") @db.UnsignedBigInt
+
+  role       Rol     @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  permission Permiso @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([roleId, permissionId])
+  @@map("rol_permisos")
+}
+
+/// Explicit global technical privilege. Not a commercial role or permission.
+model AdministradorTecnico {
+  userId    BigInt   @id @map("usuario_id") @db.UnsignedBigInt
+  createdAt DateTime @default(now()) @map("creado_en") @db.DateTime(3)
+
+  user Usuario @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("administradores_tecnicos")
 }

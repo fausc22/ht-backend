@@ -6,7 +6,8 @@ Pendientes: versiones exactas; relevamiento cliente; tres bases legacy y motores
 
 ## Índice de ADR
 
-| ADR                                      | Título                                             | Estado                  |
-| ---------------------------------------- | -------------------------------------------------- | ----------------------- |
-| [ADR-001](ADR-001-contrato-http.md)      | Contrato HTTP transversal de la API                | Implementada, a revisar |
-| [ADR-006](ADR-006-persistencia-local.md) | Infraestructura de persistencia local y de pruebas | Implementada, a revisar |
+| ADR                                       | Título                                             | Estado                  |
+| ----------------------------------------- | -------------------------------------------------- | ----------------------- |
+| [ADR-001](ADR-001-contrato-http.md)       | Contrato HTTP transversal de la API                | Implementada, a revisar |
+| [ADR-006](ADR-006-persistencia-local.md)  | Infraestructura de persistencia local y de pruebas | Implementada, a revisar |
+| [ADR-007](ADR-007-core-identidad-rbac.md) | Modelo Core de identidad y RBAC multiempresa       | Implementada, a revisar |

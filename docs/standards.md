@@ -42,7 +42,7 @@ Detalle y justificación en [ADR-001](decisions/ADR-001-contrato-http.md). Regla
 - Un `createDatabase` por proceso en `src/infrastructure/database/`, inyectado desde `server.ts`. Sin singleton de módulo.
 - `DATABASE_URL` es obligatoria para la API. `TEST_DATABASE_URL` solo para `npm run test:db` y debe apuntar a `erp_ht_test`, distinto de `DATABASE_URL` (guarda explícita; no basta `NODE_ENV=test`).
 - `/health/live` no toca MySQL. `/health/ready` hace `SELECT 1` y responde 503 sin filtrar host, puerto ni credenciales.
-- No ejecutar `migrate reset` ni operaciones destructivas fuera de `erp_ht_test` autorizado. Sin modelos, no hay migraciones todavía.
+- No ejecutar `migrate reset` ni operaciones destructivas fuera de `erp_ht_test` autorizado. Migraciones versionadas del Core: ver [core-model.md](core-model.md).
 - Guía: [persistence.md](persistence.md). Decisión: [ADR-006](decisions/ADR-006-persistencia-local.md).
 
 ## Commits y hooks
