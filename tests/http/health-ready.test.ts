@@ -9,7 +9,7 @@ const logger = pino({ level: 'silent' });
 
 describe('GET /api/v1/health/ready', () => {
   it('returns 503 when no probe is configured (unit tests without MySQL)', async () => {
-    const app = createApp({ config: testConfig(), logger });
+    const app = await createApp({ config: testConfig(), logger });
     const response = await request(app).get('/api/v1/health/ready');
 
     expect(response.status).toBe(503);
@@ -23,7 +23,7 @@ describe('GET /api/v1/health/ready', () => {
 
   it('returns 200 when the probe succeeds', async () => {
     const probe = vi.fn(async () => undefined);
-    const app = createApp({ config: testConfig(), logger, probe });
+    const app = await createApp({ config: testConfig(), logger, probe });
     const response = await request(app).get('/api/v1/health/ready');
 
     expect(response.status).toBe(200);
@@ -32,7 +32,7 @@ describe('GET /api/v1/health/ready', () => {
   });
 
   it('returns 503 when the probe fails, without connection details', async () => {
-    const app = createApp({
+    const app = await createApp({
       config: testConfig(),
       logger,
       probe: async () => {
@@ -50,7 +50,7 @@ describe('GET /api/v1/health/ready', () => {
 
 describe('GET /api/v1/health/live with a failing probe', () => {
   it('stays available even when readiness would fail', async () => {
-    const app = createApp({
+    const app = await createApp({
       config: testConfig(),
       logger,
       probe: async () => {

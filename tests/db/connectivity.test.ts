@@ -47,7 +47,7 @@ describe('real MySQL connectivity', () => {
   });
 
   it('reports readiness through the HTTP endpoint', async () => {
-    const app = createApp({
+    const app = await createApp({
       config: testConfig({ DATABASE_URL: rawUrl }),
       logger: pino({ level: 'silent' }),
       probe: () => database.probe(),
@@ -59,7 +59,7 @@ describe('real MySQL connectivity', () => {
   });
 
   it('keeps liveness independent of the probe result path', async () => {
-    const app = createApp({
+    const app = await createApp({
       config: testConfig({ DATABASE_URL: rawUrl }),
       logger: pino({ level: 'silent' }),
       probe: () => database.probe(),

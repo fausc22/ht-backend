@@ -28,7 +28,8 @@ Detalle y justificación en [ADR-001](decisions/ADR-001-contrato-http.md). Regla
 - Validar siempre con `validate({ body, query, params })` y leer con `getValidated`. No reparsear la petición ni asignar `req.query`. Las claves desconocidas son 422.
 - Responder con `sendOk`, `sendCreated` o `sendNoContent`. Colecciones con `paginationQuerySchema` y `buildPageMeta`; cada módulo declara explícitamente sus filtros y su lista de orden permitida.
 - BIGINT y DECIMAL se serializan como cadenas.
-- Cada endpoint se registra en `src/core/openapi/document.ts` (o en el registro del módulo) y se regenera `openapi/openapi.json` con `npm run openapi:generate`. El archivo versionado se revisa en el PR. Cambios aditivos suben la versión menor; un cambio incompatible requiere `/api/v2`.
+- Cada endpoint se registra en el compositor OpenAPI (`src/openapi/application-document.ts`; base en `src/core/openapi/document.ts`, contrato `0.5.0`) y se regenera `openapi/openapi.json` con `npm run openapi:generate`. El archivo versionado se revisa en el PR. Cambios aditivos suben la versión menor; un cambio incompatible requiere `/api/v2`.
+- Rutas empresariales usan `X-Empresa-Id` y los middleware de `modules/autorizacion`. ABM y auditoría: [administration.md](administration.md).
 - `X-Request-ID` es un dato de correlación, nunca de autorización ni de idempotencia.
 - Las pruebas de rutas usan aplicaciones sonda (`tests/helpers/probe-app.ts`) que reutilizan el pipeline real; no se agregan endpoints de prueba a la aplicación real.
 

@@ -1,12 +1,17 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { pino } from 'pino';
+import type { Express } from 'express';
 import { createApp } from '../src/app.js';
 import { testConfig } from './helpers/config.js';
 
-const app = createApp({ config: testConfig(), logger: pino({ level: 'silent' }) });
-
 describe('GET /api/v1/health/live', () => {
+  let app: Express;
+
+  beforeAll(async () => {
+    app = await createApp({ config: testConfig(), logger: pino({ level: 'silent' }) });
+  });
+
   it('returns 200 and a minimal JSON body that is not wrapped in data', async () => {
     const response = await request(app).get('/api/v1/health/live');
 

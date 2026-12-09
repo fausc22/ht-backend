@@ -26,6 +26,7 @@ model Empresa {
 
   memberships Membresia[]
   roles       Rol[]
+  auditEvents EventoAuditoria[]
 
   @@map("empresas")
 }
@@ -39,14 +40,35 @@ model Usuario {
   lastName               String    @map("apellido") @db.VarChar(80)
   passwordHash           String?   @map("hash_contrasena") @db.VarChar(255)
   credentialsUpdatedAt   DateTime? @map("credenciales_actualizadas_en") @db.DateTime(3)
+  mustChangePassword     Boolean   @default(false) @map("debe_cambiar_contrasena")
   active                 Boolean   @default(true) @map("activo")
   createdAt              DateTime  @default(now()) @map("creado_en") @db.DateTime(3)
   updatedAt              DateTime  @updatedAt @map("actualizado_en") @db.DateTime(3)
 
   memberships          Membresia[]
   technicalAdmin       AdministradorTecnico?
+  sessions             Sesion[]
+  auditEvents          EventoAuditoria[]
 
   @@map("usuarios")
+}
+
+/// Opaque session. Only the SHA-256 of the cookie token is stored.
+model Sesion {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId           BigInt    @map("usuario_id") @db.UnsignedBigInt
+  tokenHash        String    @unique @map("hash_token") @db.Char(64)
+  createdAt        DateTime  @default(now()) @map("creado_en") @db.DateTime(3)
+  lastActivityAt   DateTime  @map("ultima_actividad_en") @db.DateTime(3)
+  expiresAt        DateTime  @map("expira_en") @db.DateTime(3)
+  revokedAt        DateTime? @map("revocada_en") @db.DateTime(3)
+  revocationReason String?   @map("motivo_revocacion") @db.VarChar(32)
+
+  user Usuario @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, revokedAt], map: "sesiones_usuario_revocada_idx")
+  @@index([expiresAt], map: "sesiones_expira_idx")
+  @@map("sesiones")
 }
 
 /// Link between a global user and one company. Soft-disable without touching the user.
@@ -138,4 +160,27 @@ model AdministradorTecnico {
   user Usuario @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("administradores_tecnicos")
+}
+
+/// Append-only application audit event. MySQL does not prevent DBA UPDATEs.
+model EventoAuditoria {
+  id               BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  publicId         String   @unique @map("id_publico") @db.Char(36)
+  actorUserId      BigInt?  @map("actor_usuario_id") @db.UnsignedBigInt
+  companyId        BigInt?  @map("empresa_id") @db.UnsignedBigInt
+  action           String   @map("accion") @db.VarChar(80)
+  resourceType     String   @map("recurso_tipo") @db.VarChar(64)
+  resourcePublicId String?  @map("recurso_id_publico") @db.Char(36)
+  beforeJson       Json?    @map("antes")
+  afterJson        Json?    @map("despues")
+  requestId        String   @map("request_id") @db.VarChar(64)
+  occurredAt       DateTime @map("ocurrido_en") @db.DateTime(3)
+
+  actor   Usuario? @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  company Empresa? @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([companyId, occurredAt], map: "eventos_auditoria_empresa_fecha_idx")
+  @@index([actorUserId, occurredAt], map: "eventos_auditoria_actor_fecha_idx")
+  @@index([action, occurredAt], map: "eventos_auditoria_accion_fecha_idx")
+  @@map("eventos_auditoria")
 }

@@ -1,12 +1,17 @@
+import type { Express } from 'express';
 import { pino } from 'pino';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { testConfig } from './helpers/config.js';
 
-const app = createApp({ config: testConfig(), logger: pino({ level: 'silent' }) });
-
 describe('unknown routes in the real application', () => {
+  let app: Express;
+
+  beforeAll(async () => {
+    app = await createApp({ config: testConfig(), logger: pino({ level: 'silent' }) });
+  });
+
   it('returns a Problem Details 404', async () => {
     const response = await request(app).get('/api/v1/does-not-exist?token=abc');
 

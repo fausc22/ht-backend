@@ -55,7 +55,7 @@ describe('rate limiting', () => {
   });
 
   it('keeps answering the health check while other routes are throttled', async () => {
-    const app = createApp({
+    const app = await createApp({
       config: testConfig(limited),
       logger: pino({ level: 'silent' }),
     });

@@ -1,6 +1,6 @@
 # Modelo Core — identidad y RBAC multiempresa
 
-Fase 0.7.2. Decisión: [ADR-007](decisions/ADR-007-core-identidad-rbac.md). Infraestructura: [persistence.md](persistence.md).
+Fase 0.7.2 (+ sesiones 0.7.3, autorización 0.7.4). Decisiones: [ADR-007](decisions/ADR-007-core-identidad-rbac.md), [ADR-008](decisions/ADR-008-autenticacion-sesiones.md), [ADR-009](decisions/ADR-009-autorizacion-rbac.md). Infraestructura: [persistence.md](persistence.md). Auth: [auth.md](auth.md). Autorización: [authorization.md](authorization.md).
 
 ## Alcance
 
@@ -17,7 +17,7 @@ Tablas reales de la primera migración (`20261207192254_core_identidad`):
 | `rol_permisos`             | `RolPermiso`           | Permisos agrupados en un rol                        |
 | `administradores_tecnicos` | `AdministradorTecnico` | Privilegio técnico global, sin permisos comerciales |
 
-Diferidos: `Sesion`, `TokenRecuperacion` (0.7.3), MFA, `EventoAuditoria` (0.7.5), entidades comerciales.
+Diferidos: MFA, `TokenRecuperacion` (recuperación pública), entidades comerciales.
 
 ## Diagrama
 
@@ -58,15 +58,15 @@ erDiagram
 
 ### usuarios
 
-| Columna                        | Tipo              | Notas                                |
-| ------------------------------ | ----------------- | ------------------------------------ |
-| `id`                           | BIGINT UNSIGNED   | PK                                   |
-| `id_publico`                   | CHAR(36)          | UUIDv7                               |
-| `email`                        | VARCHAR(254)      | Único; trim+lowercase en aplicación  |
-| `nombre` / `apellido`          | VARCHAR(80)       |                                      |
-| `hash_contrasena`              | VARCHAR(255) NULL | Argon2id en 0.7.3; nunca texto plano |
-| `credenciales_actualizadas_en` | DATETIME(3) NULL  |                                      |
-| `activo`, fechas               |                   |                                      |
+| Columna                        | Tipo              | Notas                                           |
+| ------------------------------ | ----------------- | ----------------------------------------------- |
+| `id`                           | BIGINT UNSIGNED   | PK                                              |
+| `id_publico`                   | CHAR(36)          | UUIDv7                                          |
+| `email`                        | VARCHAR(254)      | Único; trim+lowercase en aplicación             |
+| `nombre` / `apellido`          | VARCHAR(80)       |                                                 |
+| `hash_contrasena`              | VARCHAR(255) NULL | Argon2id (`m=65536,t=3,p=1`); nunca texto plano |
+| `credenciales_actualizadas_en` | DATETIME(3) NULL  |                                                 |
+| `activo`, fechas               |                   |                                                 |
 
 Sin `empresa_id`.
 
@@ -94,7 +94,7 @@ membresia_roles (membresia_id, empresa_id) → membresias (id, empresa_id)
 membresia_roles (rol_id, empresa_id)       → roles (id, empresa_id)
 ```
 
-Un rol de otra empresa no puede asignarse. Un `SELECT` sin filtro de empresa sigue viendo todas las filas: no hay RLS. El aislamiento de lectura queda en repositorios y autorización futuros.
+Un rol de otra empresa no puede asignarse. Un `SELECT` sin filtro de empresa sigue viendo todas las filas: no hay RLS. El aislamiento de lectura queda en repositorios y middleware de autorización (`CompanyContext`).
 
 ## Ciclo de vida
 
@@ -113,11 +113,13 @@ No hay controllers, services ni repositories en esta fase.
 
 **TokenRecuperacion (0.7.3):** hash de un solo uso, usuario, alta, expiración, `usado_en`.
 
-**EventoAuditoria (0.7.5):** append-only, `empresa_id` NULL si es global, actor, acción, recurso, fecha, `request_id`, JSON acotado. Sin secretos. Distinto de Pino. La base no impide un `UPDATE` del DBA.
+**EventoAuditoria (0.7.5):** implementado. Append-only de aplicación, `empresa_id` NULL si es global, actor, acción, recurso, fecha, `request_id`, JSON acotado. Sin secretos. Distinto de Pino. La base no impide un `UPDATE` del DBA.
+
+**Usuario.debe_cambiar_contrasena (0.7.5):** fuerza cambio tras alta administrativa.
 
 ## Limitaciones
 
-- Sin autenticación, cookies, CSRF, Argon2id ni endpoints.
-- Catálogo de permisos vacío; sincronización idempotente desde código, pendiente.
+- Autenticación (0.7.3), autorización (0.7.4) y ABM/auditoría (0.7.5) implementados; recuperación pública diferida.
+- Catálogo Core tipado en código; sincronización idempotente vía `npm run authz:sync-permissions` (no borra asignaciones).
 - CUIT y códigos sin reglas fiscales/comerciales confirmadas.
 - BIGINT se serializará como string en JSON cuando existan endpoints.

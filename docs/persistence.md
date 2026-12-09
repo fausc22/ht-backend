@@ -127,7 +127,7 @@ El Core de identidad ya tiene migración versionada. No inventar tablas comercia
 ## Limitaciones
 
 - En local, el mismo usuario `erp_ht_local` sirve a app, migraciones y tests; la guarda evita que `test:db` escriba en `erp_ht_dev`. En producción se revisarán privilegios separados.
-- Core de identidad/RBAC migrado; sin autenticación ni auditoría aún.
+- Core de identidad/RBAC, sesiones y `eventos_auditoria` migrados; autenticación 0.7.3; autorización 0.7.4; ABM/auditoría 0.7.5.
 - Sin aislamiento multiempresa en consultas (no hay tablas).
 - Sin sync automático del contrato OpenAPI hacia el frontend.
 - El aviso de `effect` en el CLI de Prisma permanece documentado en `docs/dependencies.md`.

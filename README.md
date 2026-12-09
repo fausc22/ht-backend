@@ -1,6 +1,6 @@
 # ERP HT Semillas / Mahonega — backend
 
-Repositorio privado e independiente. Estado: fundaciones de la API (fase 0.2), persistencia (fase 0.7.1) y modelo Core de identidad/RBAC (fase 0.7.2). Hay un servidor Express con errores RFC 9457, `X-Request-ID`, validación, contrato OpenAPI, rate limiting, health live/ready, y Prisma sobre MySQL 8.4 con la primera migración de empresas, usuarios, membresías y roles. Sin autenticación ni módulos comerciales.
+Repositorio privado e independiente. Estado: fundaciones de la API, persistencia, Core (0.7.2), autenticación (0.7.3), autorización RBAC (0.7.4) y administración/auditoría del Core (0.7.5). Servidor Express con RFC 9457, contrato OpenAPI `0.5.0`, Prisma sobre MySQL 8.4, cookies HttpOnly, CSRF HMAC, `X-Empresa-Id` y ABM `/admin` + `/core`. Sin MFA, correo ni módulos comerciales. No habilita producción.
 
 ## Empezar
 
@@ -15,6 +15,8 @@ Repositorio privado e independiente. Estado: fundaciones de la API (fase 0.2), p
 - [Arquitectura aprobada](docs/architecture/README.md)
 - [Normas de desarrollo](docs/standards.md)
 - [Persistencia local](docs/persistence.md)
+- [Autenticación y sesiones](docs/auth.md)
+- [Autorización RBAC](docs/authorization.md)
 - [Decisiones y pendientes](docs/decisions/README.md)
 - [Reglas Cursor](.cursor/rules/)
 
@@ -58,6 +60,9 @@ Copiar `.env.example` a `.env`.
 | `DATABASE_URL`         | **sí**               | —             | MySQL de la API y del CLI (`erp_ht_dev` en 3307). No loguear. |
 | `TEST_DATABASE_URL`    | no (sí en `test:db`) | —             | Solo `npm run test:db`; debe ser exactamente `erp_ht_test`.   |
 | `SHADOW_DATABASE_URL`  | no                   | —             | Solo Prisma CLI (shadow de migrate).                          |
+| `AUTH_CSRF_SECRET`     | **sí**               | —             | Secreto HMAC CSRF (≥32). Nunca el valor de ejemplo en prod.   |
+| `AUTH_ALLOWED_ORIGINS` | **sí**               | —             | Orígenes exactos separados por coma.                          |
+| `AUTH_COOKIE_SECURE`   | no                   | prod=`true`   | `false` solo en development/test para HTTP local.             |
 
 Ejemplo ficticio (puerto 3307):
 
@@ -127,9 +132,27 @@ Las pruebas unitarias (`npm test`) usan Vitest y Supertest en memoria y **no** a
 
 El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en push y pull request a `master` con permisos de solo lectura: el job `verify` (formato, lint, typecheck, arquitectura, pruebas sin MySQL, build, Prisma, OpenAPI), el job `persistence` (MySQL 8.4 efímero + `test:db`) y el job `audit`. Todavía no se ejecutó en GitHub: no hay commit ni push.
 
+## Autenticación
+
+Guía: [docs/auth.md](docs/auth.md), [docs/authorization.md](docs/authorization.md), [docs/administration.md](docs/administration.md). Decisiones: [ADR-008](docs/decisions/ADR-008-autenticacion-sesiones.md), [ADR-009](docs/decisions/ADR-009-autorizacion-rbac.md), [ADR-010](docs/decisions/ADR-010-admin-auditoria.md).
+
+Primer administrador técnico local (solo `127.0.0.1:3307/erp_ht_dev`, interactivo):
+
+```bash
+npm run auth:bootstrap
+```
+
+Sincronizar el catálogo Core de permisos (solo `127.0.0.1:3307/erp_ht_dev`, interactivo):
+
+```bash
+npm run authz:sync-permissions
+```
+
+Ninguno se ejecuta solo ni en producción. El procedimiento productivo sigue pendiente.
+
 ## Prisma y MySQL
 
-Guía operativa: [docs/persistence.md](docs/persistence.md). Modelo Core: [docs/core-model.md](docs/core-model.md). Decisiones: [ADR-006](docs/decisions/ADR-006-persistencia-local.md), [ADR-007](docs/decisions/ADR-007-core-identidad-rbac.md).
+Guía operativa: [docs/persistence.md](docs/persistence.md). Modelo Core: [docs/core-model.md](docs/core-model.md). Decisiones: [ADR-006](docs/decisions/ADR-006-persistencia-local.md), [ADR-007](docs/decisions/ADR-007-core-identidad-rbac.md), [ADR-008](docs/decisions/ADR-008-autenticacion-sesiones.md), [ADR-009](docs/decisions/ADR-009-autorizacion-rbac.md).
 
 El schema incluye el Core de identidad (sin entidades comerciales). El generador escribe en `src/generated/prisma` (gitignored). `server.ts` crea un `PrismaClient` con `@prisma/adapter-mariadb` y lo cierra en el graceful shutdown.
 

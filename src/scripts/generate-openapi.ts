@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createOpenApiDocument, serializeOpenApiDocument } from '../core/openapi/document.js';
+import { serializeOpenApiDocument } from '../core/openapi/document.js';
+import { createApplicationOpenApiDocument } from '../openapi/application-document.js';
 
 // Same distance from the project root for `src/scripts` and `dist/scripts`.
 const OUTPUT_PATH = path.resolve(import.meta.dirname, '../../openapi/openapi.json');
@@ -13,7 +14,7 @@ const OUTPUT_PATH = path.resolve(import.meta.dirname, '../../openapi/openapi.jso
  * they differ.
  */
 async function main(): Promise<void> {
-  const generated = serializeOpenApiDocument(createOpenApiDocument());
+  const generated = serializeOpenApiDocument(createApplicationOpenApiDocument());
 
   if (process.argv.includes('--check')) {
     const current = await readFile(OUTPUT_PATH, 'utf8').catch(() => undefined);

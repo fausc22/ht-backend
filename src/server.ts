@@ -39,7 +39,12 @@ async function main(): Promise<void> {
     );
   }
 
-  const app = createApp({ config, logger, probe: () => database.probe() });
+  const app = await createApp({
+    config,
+    logger,
+    probe: () => database.probe(),
+    prisma: database.prisma,
+  });
   const server = createServer(app);
 
   let shuttingDown = false;

@@ -29,8 +29,10 @@ Licencias directas: MIT, Apache-2.0 o BSD-2-Clause, salvo la transitiva indicada
 | express-rate-limit             | 8.7.5   | Límite de peticiones en memoria (MIT, Node `>=16`).                                                       |
 | @asteasolutions/zod-to-openapi | 9.1.0   | Genera OpenAPI 3.1 desde Zod 4 (MIT). Peer `zod ^4`.                                                      |
 | @scalar/express-api-reference  | 0.10.46 | Explorador Scalar, solo en `development` (MIT, Node `>=22`). Trae `@scalar/client-side-rendering@0.4.28`. |
+| @node-rs/argon2                | 2.2.2   | Argon2id para contraseñas (MIT). Binarios N-API opcionales por plataforma; sin node-gyp.                  |
+| mariadb                        | 3.5.4   | Conexión dedicada para `GET_LOCK` del bootstrap (LGPL-2.1-or-later; misma línea que el adaptador).        |
 
-`@prisma/adapter-mariadb` depende de `mariadb@3.5.4`, licencia LGPL-2.1-or-later. Se usa como dependencia de servidor, sin modificarla.
+`@prisma/adapter-mariadb` y el bootstrap dependen de `mariadb@3.5.4`, licencia LGPL-2.1-or-later. Se usa como dependencia de servidor, sin modificarla.
 
 ### Desarrollo
 
@@ -89,4 +91,6 @@ No se usa `--audit-level` ni `|| true`: eso ocultaría avisos nuevos. Hay prueba
 
 ## Pendientes de una fase posterior
 
-No instaladas a propósito. Siguen reservadas para cuando exista la necesidad descrita en la arquitectura: Argon2, cookie-parser si hace falta, TOTP, node-cron, Puppeteer, Handlebars, PDF-lib si hace falta, ExcelJS, csv-parse/stringify, Resend, Sentry, prom-client, fast-check, Faker, Nock si hace falta, drivers legacy y auxiliares Python/DuckDB. Bruno para pruebas manuales y oasdiff para contratos. ClamAV, Restic, Rclone, Caddy, PM2, Netdata y Uptime Kuma son herramientas de entorno, no dependencias npm de la aplicación.
+No instaladas a propósito. Siguen reservadas para cuando exista la necesidad descrita en la arquitectura: cookie-parser si hace falta, TOTP, node-cron, Puppeteer, Handlebars, PDF-lib si hace falta, ExcelJS, csv-parse/stringify, Resend, Sentry, prom-client, fast-check, Faker, Nock si hace falta, drivers legacy y auxiliares Python/DuckDB. Bruno para pruebas manuales y oasdiff para contratos. ClamAV, Restic, Rclone, Caddy, PM2, Netdata y Uptime Kuma son herramientas de entorno, no dependencias npm de la aplicación.
+
+`@node-rs/argon2@2.2.2` se adoptó en la fase 0.7.3. Parámetros vigentes: Argon2id, `memoryCost` 65536 KiB, `timeCost` 3, `parallelism` 1. Mediana local ~54 ms (2026-12-07).

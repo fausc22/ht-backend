@@ -12,7 +12,7 @@ import { API_BASE_PATH, HEALTH_LIVE_PATH, HEALTH_READY_PATH } from '../http/rout
  * Additive changes raise the minor version. A breaking change is not allowed
  * inside `/api/v1`: it requires a new `/api/v2` surface.
  */
-export const API_CONTRACT_VERSION = '0.2.0';
+export const API_CONTRACT_VERSION = '0.5.2';
 
 const REQUEST_ID_HEADER_REF = { $ref: '#/components/headers/XRequestId' };
 
@@ -29,15 +29,20 @@ const PROBLEM_RESPONSE_NAMES: Readonly<Record<ProblemCode, string>> = {
   service_unavailable: 'ServiceUnavailable',
 };
 
-// Schemas carry their component name through `.meta({ id })`, so they are handed
-// to the generator as schema definitions. No global Zod extension is needed.
-const COMPONENT_SCHEMAS = [
+const BASE_COMPONENT_SCHEMAS = [
   fieldErrorSchema,
   problemDetailsSchema,
   pageMetaSchema,
   healthLiveResponseSchema,
   healthReadyResponseSchema,
 ];
+
+export interface OpenApiDocumentOptions {
+  readonly extraSchemas?: readonly z.ZodType[];
+  readonly register?: (registry: OpenAPIRegistry) => void;
+  readonly extraTags?: ReadonlyArray<{ name: string; description: string }>;
+  readonly extraDescription?: string;
+}
 
 /** Query parameter component derived from the same Zod field the validator uses. */
 function queryParameter(name: string, description: string, schema: z.ZodType) {
@@ -51,12 +56,11 @@ function queryParameter(name: string, description: string, schema: z.ZodType) {
     in: 'query' as const,
     required: false,
     description,
-    // OpenAPI 3.1 uses the same JSON Schema dialect; the round trip drops non-JSON members from Zod's typings.
     schema: JSON.parse(JSON.stringify(jsonSchema)),
   };
 }
 
-function buildRegistry(): OpenAPIRegistry {
+function buildRegistry(register?: (registry: OpenAPIRegistry) => void): OpenAPIRegistry {
   const registry = new OpenAPIRegistry();
 
   registry.registerComponent('headers', 'XRequestId', {
@@ -124,29 +128,37 @@ function buildRegistry(): OpenAPIRegistry {
     },
   });
 
+  register?.(registry);
   return registry;
 }
 
-export function createOpenApiDocument() {
+export function createOpenApiDocument(options: OpenApiDocumentOptions = {}) {
+  const schemas = [...BASE_COMPONENT_SCHEMAS, ...(options.extraSchemas ?? [])];
   const generator = new OpenApiGeneratorV31([
-    ...COMPONENT_SCHEMAS.map((schema) => ({ type: 'schema' as const, schema })),
-    ...buildRegistry().definitions,
+    ...schemas.map((schema) => ({ type: 'schema' as const, schema })),
+    ...buildRegistry(options.register).definitions,
   ]);
+
+  const description = [
+    `REST API served under \`${API_BASE_PATH}\`.`,
+    'Errors use RFC 9457 Problem Details (`application/problem+json`) with the `code`, `requestId` and `errors` extensions.',
+    'Successful JSON resources and collections use `{ "data": ..., "meta": ... }`.',
+    'BIGINT and DECIMAL values are serialized as JSON strings.',
+    ...(options.extraDescription === undefined ? [] : [options.extraDescription]),
+  ].join('\n\n');
 
   return generator.generateDocument({
     openapi: '3.1.0',
     info: {
       title: 'ERP HT Semillas / Mahonega API',
       version: API_CONTRACT_VERSION,
-      description: [
-        `REST API served under \`${API_BASE_PATH}\`.`,
-        'Errors use RFC 9457 Problem Details (`application/problem+json`) with the `code`, `requestId` and `errors` extensions.',
-        'Successful JSON resources and collections use `{ "data": ..., "meta": ... }`.',
-        'BIGINT and DECIMAL values are serialized as JSON strings.',
-      ].join('\n\n'),
+      description,
     },
     servers: [{ url: '/', description: 'Same origin, behind the reverse proxy.' }],
-    tags: [{ name: 'Health', description: 'Technical process checks.' }],
+    tags: [
+      { name: 'Health', description: 'Technical process checks.' },
+      ...(options.extraTags ?? []),
+    ],
   });
 }
 

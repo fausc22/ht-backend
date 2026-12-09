@@ -5,16 +5,13 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { PROBLEM_CODES } from '../../src/core/errors/http-error.js';
-import {
-  API_CONTRACT_VERSION,
-  createOpenApiDocument,
-  serializeOpenApiDocument,
-} from '../../src/core/openapi/document.js';
+import { API_CONTRACT_VERSION, serializeOpenApiDocument } from '../../src/core/openapi/document.js';
+import { createApplicationOpenApiDocument } from '../../src/openapi/application-document.js';
 import { testConfig } from '../helpers/config.js';
 
 const artifact = path.resolve(import.meta.dirname, '../../openapi/openapi.json');
 
-function appFor(nodeEnv: 'development' | 'test' | 'production') {
+async function appFor(nodeEnv: 'development' | 'test' | 'production') {
   return createApp({
     config: testConfig({ NODE_ENV: nodeEnv }),
     logger: pino({ level: 'silent' }),
@@ -22,7 +19,7 @@ function appFor(nodeEnv: 'development' | 'test' | 'production') {
 }
 
 describe('OpenAPI document', () => {
-  const document = createOpenApiDocument();
+  const document = createApplicationOpenApiDocument();
 
   it('is OpenAPI 3.1 with the contract version', () => {
     expect(document.openapi).toBe('3.1.0');
@@ -55,17 +52,26 @@ describe('OpenAPI document', () => {
   it('publishes the Problem Details and pagination components', () => {
     const schemas = document.components?.schemas ?? {};
 
-    expect(Object.keys(schemas).sort()).toEqual([
-      'FieldError',
-      'HealthLive',
-      'HealthReady',
-      'PageMeta',
-      'ProblemDetails',
-    ]);
+    expect(Object.keys(schemas).sort()).toEqual(
+      expect.arrayContaining([
+        'FieldError',
+        'HealthLive',
+        'HealthReady',
+        'PageMeta',
+        'ProblemDetails',
+        'AuthUser',
+        'AuthLoginRequest',
+        'AuthLoginResponse',
+      ]),
+    );
     expect(schemas.ProblemDetails).toMatchObject({
       required: expect.arrayContaining(['type', 'title', 'status', 'code', 'requestId']),
     });
-    expect(Object.keys(document.components?.parameters ?? {}).sort()).toEqual(['Page', 'PageSize']);
+    expect(Object.keys(document.components?.parameters ?? {}).sort()).toEqual([
+      'Page',
+      'PageSize',
+      'XEmpresaId',
+    ]);
     expect(document.components?.parameters?.PageSize).toMatchObject({
       in: 'query',
       schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
@@ -108,7 +114,7 @@ describe('OpenAPI document', () => {
 
 describe('OpenAPI and Scalar exposure', () => {
   it('serves the contract and the explorer in development', async () => {
-    const app = appFor('development');
+    const app = await appFor('development');
 
     const json = await request(app).get('/api/v1/openapi.json');
     expect(json.status).toBe(200);
@@ -122,7 +128,7 @@ describe('OpenAPI and Scalar exposure', () => {
   });
 
   it('gives the docs page its own nonce-based CSP without touching other routes', async () => {
-    const app = appFor('development');
+    const app = await appFor('development');
 
     const first = await request(app).get('/api/v1/docs');
     const second = await request(app).get('/api/v1/docs');
@@ -139,7 +145,7 @@ describe('OpenAPI and Scalar exposure', () => {
   });
 
   it.each(['test', 'production'] as const)('does not mount docs or contract in %s', async (env) => {
-    const app = appFor(env);
+    const app = await appFor(env);
 
     for (const route of ['/api/v1/docs', '/api/v1/openapi.json']) {
       const response = await request(app).get(route);
